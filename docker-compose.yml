@@ -19,7 +19,7 @@ services:
     networks:
       - red-recetaya
     deploy:
-      replicas: 2
+      replicas: 1
       update_config:
         parallelism: 1
         delay: 5s
@@ -28,9 +28,12 @@ services:
         delay: 5s
         max_attempts: 3
 
+
+
 volumes:
   mongo_data:
 
 networks:
   red-recetaya:
     driver: overlay
+    attachable: true

@@ -15,7 +15,7 @@ primero lo que se debe hacer es clonar el repositorio y dentro de la terminal en
 
 ### 1- Construir imagen
 
-_docker build -t recetaya ._ <br>
+_docker build -t recetaya-api:local ._ <br>
 
 ### 2- Correr contenedor.
 **Opcion 1**:
@@ -42,19 +42,9 @@ en la terminal se debe iniciar docker swarm con lo siguiente.
 
 Con el ultimo comando se crean los servicios de mongodb y recetaya.
 
+### Extra
+para poder escalar el docker swarm primero se necesita saber el "token" de la sesion para añadir trabajadores y administradores.
+entonces se usa lo siguiente.
 
-## comandos relevantes
-
-docker stack deploy -c docker-compose.yml recetaya
-
-docker stack services recetaya
-
-docker service ps recetaya_recetaya-api
-
-## escalado
-
-docker service scale recetaya_recetaya-api=4
-
-docker service ps recetaya_recetaya-api
-
-docker service scale recetaya_recetaya-api=2
+*docker swarm join-token worker*
+*docker swarm join-token manager*

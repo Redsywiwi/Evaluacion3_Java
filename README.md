@@ -47,4 +47,30 @@ para poder escalar el docker swarm primero se necesita saber el "token" de la se
 entonces se usa lo siguiente.
 
 *docker swarm join-token worker*
+
 *docker swarm join-token manager*
+
+### Luego en la otra maquina se ejecuta el comando
+
+*docker swarm join --token "aqui va el token que es largo" "ip":2377*
+<br>
+
+### 4- Desplegar el stack
+
+para desplegar esto se debe utilizar los siguientes comandos en consola.
+
+*docker stack deploy -c docker-compose.yml --resolve-image never recetaya*
+
+para comprobar si se deplegó: *docker stack services recetaya*
+
+### 5- Escalamiento
+
+para escalar la cantidad de servicios activos al mismo tiempo uno debe colocar
+
+*docker service scale recetaya_app="numero"*
+
+una vez hecho esto la cantidad de replicas de receta ya aumentara a la cantidad especificada.
+
+*docker stack services recetaya*
+
+### 

@@ -87,7 +87,8 @@ jobs:
           mkdir -p ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/key.pem
           chmod 600 ~/.ssh/key.pem
-          ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts
+          echo "Probando conexión al manager..."
+          ssh -v -i ~/.ssh/key.pem -o StrictHostKeyChecking=no -o ConnectTimeout=15 ubuntu@"$SSH_HOST" "echo conexion ok"
 
       - name: Copiar compose al manager
         env:
@@ -100,5 +101,5 @@ jobs:
         run: |
           ssh -i ~/.ssh/key.pem ubuntu@"$SSH_HOST" \
             "export DOCKER_IMAGE=${IMAGE}:${GITHUB_SHA} && \
-             docker stack deploy -c docker-compose.yml --with-registry-auth recetaya && \
-             docker stack services recetaya"
+            docker stack deploy -c docker-compose.yml --with-registry-auth recetaya && \
+            docker stack services recetaya"

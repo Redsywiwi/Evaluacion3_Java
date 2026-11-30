@@ -66,3 +66,39 @@ jobs:
           tags: |
             ${{ env.IMAGE }}:latest
             ${{ env.IMAGE }}:${{ github.sha }}
+
+  deploy:
+    needs: docker-publish
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Nombre de imagen en minúsculas
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${IMAGE_NAME}" >> $GITHUB_ENV
+
+      - name: Preparar SSH
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/key.pem
+          chmod 600 ~/.ssh/key.pem
+          ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts
+
+      - name: Copiar compose al manager
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+        run: scp -i ~/.ssh/key.pem docker-compose.yml ubuntu@"$SSH_HOST":~/docker-compose.yml
+
+      - name: Desplegar stack en Swarm
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+        run: |
+          ssh -i ~/.ssh/key.pem ubuntu@"$SSH_HOST" \
+            "export DOCKER_IMAGE=${IMAGE}:${GITHUB_SHA} && \
+             docker stack deploy -c docker-compose.yml --with-registry-auth recetaya && \
+             docker stack services recetaya"

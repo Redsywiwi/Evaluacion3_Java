@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.Duoc.RecetaYa.demo.Exceptions.InventarioPerdidoException;
 import com.Duoc.RecetaYa.demo.Model.Inventario;
+import com.Duoc.RecetaYa.demo.Model.ReservaRequest;
 import com.Duoc.RecetaYa.demo.Service.InventarioService;
 
 @RestController
@@ -39,6 +40,13 @@ public class InventarioController {
     public ResponseEntity<Inventario> crear(@RequestBody Inventario inventario) {
         Inventario creada = inventarioService.crear(inventario);
         return ResponseEntity.status(HttpStatus.CREATED).body(creada);
+    }
+
+    @PostMapping("/reservar")
+    public ResponseEntity<String> reservar(@RequestBody ReservaRequest req) {
+        boolean ok = inventarioService.reservar(req.getRecetaId(), req.getMedicamentoId(), req.getCantidad());
+        return ok ? ResponseEntity.ok("RESERVADA")
+                : ResponseEntity.status(HttpStatus.CONFLICT).body("SIN_STOCK");
     }
 
     @PutMapping("/{id}")

@@ -99,6 +99,7 @@ jobs:
         env:
           SSH_HOST: ${{ secrets.SSH_HOST }}
         run: |
+          export DOCKER_IMAGE=${IMAGE}:${GITHUB_SHA} SQS_QUEUE_URL=${{ secrets.SQS_QUEUE_URL }} && \
           ssh -i ~/.ssh/key.pem ubuntu@"$SSH_HOST" \
             "export DOCKER_IMAGE=${IMAGE}:${GITHUB_SHA} && \
             docker stack deploy -c docker-compose.yml --with-registry-auth recetaya && \

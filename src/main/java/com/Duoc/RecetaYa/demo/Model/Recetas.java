@@ -7,14 +7,11 @@ import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.annotation.Id;
 
 @Document(collection = "recetas")
-
-@Data 
-@NoArgsConstructor 
-@AllArgsConstructor 
-
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
 public class Recetas {
-    @Id 
-
+    @Id
     private String id;
 
     private String nombre;
@@ -22,4 +19,10 @@ public class Recetas {
     private String descripcion;
 
     private int total;
+
+    private String medicamentoId;
+
+    private int cantidad;
+
+    private String estado;
 }

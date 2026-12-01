@@ -18,6 +18,7 @@ services:
       - MONGO_URI=mongodb://mongodb:27017/recetaya_db
       - SQS_QUEUE_URL=${SQS_QUEUE_URL}
       - AWS_REGION=us-east-1
+    build: .
     networks:
       - red-recetaya
     deploy:

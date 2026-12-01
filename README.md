@@ -7,6 +7,7 @@ Antes de levantar el proyecto se necesita tener lo siguiente instalado y corrien
 
 - Docker
 - MongoDB
+- Postman
 
 
 # 🔰Como levantar.
@@ -18,20 +19,15 @@ primero lo que se debe hacer es clonar el repositorio y dentro de la terminal en
 _docker build -t recetaya-api:local ._ <br>
 
 ### 2- Correr contenedor.
-**Opcion 1**:
-
-hay dos formas, la mas sencilla siendo desde la interfaz de docker desktop, uno debe irse a la parte de images (una vez construida la imagen deberia aparecer aqui) y darle al simbolo ▶.
-
-con eso la imagen va a estar corriendo dentro de un contenedor al cual le debe colocar el nombre antes de confirmar.
-<br><br>
-
-**Opcion 2**
 
 En la terminal debe colocar lo siguiente.
 
-*docker run -t recetaya -p 8080:8080 -e MONGO_URI="mongodb://host.docker.internal:271017/recetaya_db" recetaya*
+*docker stack deploy -c docker-compose.yml recetaya*
 
-y esto va a levantar un contenedor con la imagen previamente creada, el contenedor tiene un nombre generado al azar y puede ser cambiado en docker desktop.
+y esto va a levantar un contenedor con la imagen previamente creada, En el caso de que si al usar "docker service ls" recetaya_mongodb esté en 0/1 por mucho tiempo se debe colocar el siguiente comando.
+
+*docker service update --force recetaya_mongodb*
+
 
 ### 3- Iniciar Docker Swarm
 en la terminal se debe iniciar docker swarm con lo siguiente.

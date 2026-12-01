@@ -72,3 +72,4 @@ para escalar la cantidad de servicios activos al mismo tiempo uno debe colocar
 una vez hecho esto la cantidad de replicas de receta ya aumentara a la cantidad especificada.
 
 *docker stack services recetaya*
+ 

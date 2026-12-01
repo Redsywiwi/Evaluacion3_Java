@@ -84,23 +84,32 @@ jobs:
           SSH_KEY: ${{ secrets.SSH_KEY }}
           SSH_HOST: ${{ secrets.SSH_HOST }}
         run: |
+          if [ -z "$SSH_HOST" ]; then echo "Falta el secreto SSH_HOST"; exit 1; fi
+          if [ -z "$SSH_KEY" ]; then echo "Falta el secreto SSH_KEY"; exit 1; fi
           mkdir -p ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/key.pem
           chmod 600 ~/.ssh/key.pem
           echo "Probando conexión al manager..."
-          ssh -v -i ~/.ssh/key.pem -o StrictHostKeyChecking=no -o ConnectTimeout=15 ubuntu@"$SSH_HOST" "echo conexion ok"
+          ssh -i ~/.ssh/key.pem -o StrictHostKeyChecking=no -o ConnectTimeout=15 ubuntu@"$SSH_HOST" "echo conexion ok"
+
+      - name: Verificar secreto de la cola
+        env:
+          SQS_QUEUE_URL: ${{ secrets.SQS_QUEUE_URL }}
+        run: |
+          echo "Largo de SQS_QUEUE_URL: ${#SQS_QUEUE_URL}"
+          if [ -z "$SQS_QUEUE_URL" ]; then echo "Falta el secreto SQS_QUEUE_URL"; exit 1; fi
 
       - name: Copiar compose al manager
         env:
           SSH_HOST: ${{ secrets.SSH_HOST }}
-        run: scp -i ~/.ssh/key.pem docker-compose.yml ubuntu@"$SSH_HOST":~/docker-compose.yml
+        run: scp -i ~/.ssh/key.pem -o StrictHostKeyChecking=no docker-compose.yml ubuntu@"$SSH_HOST":~/docker-compose.yml
 
       - name: Desplegar stack en Swarm
         env:
           SSH_HOST: ${{ secrets.SSH_HOST }}
+          SQS_QUEUE_URL: ${{ secrets.SQS_QUEUE_URL }}
         run: |
-          export DOCKER_IMAGE=${IMAGE}:${GITHUB_SHA} SQS_QUEUE_URL=${{ secrets.SQS_QUEUE_URL }} && \
-          ssh -i ~/.ssh/key.pem ubuntu@"$SSH_HOST" \
-            "export DOCKER_IMAGE=${IMAGE}:${GITHUB_SHA} && \
-            docker stack deploy -c docker-compose.yml --with-registry-auth recetaya && \
-            docker stack services recetaya"
+          ssh -i ~/.ssh/key.pem -o StrictHostKeyChecking=no ubuntu@"$SSH_HOST" \
+            "export DOCKER_IMAGE=${IMAGE}:${GITHUB_SHA} SQS_QUEUE_URL='${SQS_QUEUE_URL}' && \
+             docker stack deploy -c docker-compose.yml --with-registry-auth recetaya && \
+             docker stack services recetaya"

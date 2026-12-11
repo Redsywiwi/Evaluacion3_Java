@@ -32,6 +32,7 @@ public class DispensacionService {
         disnueva.setProductodispensado(coso.getProductodispensado());
         disnueva.setFechadispensacion(coso.getFechadispensacion());
         disnueva.setCantidad(coso.getCantidad());
+        disnueva.setPreciofinal(coso.getPreciofinal());
 
         return dispensacionrepository.save(disnueva);
     }

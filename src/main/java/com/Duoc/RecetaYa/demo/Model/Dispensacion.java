@@ -22,5 +22,5 @@ public class Dispensacion{
 
     private int cantidad;
 
-    private int preiofinal;
+    private int preciofinal;
 }

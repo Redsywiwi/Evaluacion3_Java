@@ -1,0 +1,115 @@
+name: CI/CD RecetaYa
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE_NAME: recetaya-api
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+
+    services:
+      mongodb:
+        image: mongo:7
+        ports:
+          - 27017:27017
+
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Configurar Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Tests
+        run: |
+          chmod +x mvnw
+          ./mvnw -B verify
+
+  docker-publish:
+    needs: build-test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Nombre de imagen en minúsculas
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${IMAGE_NAME}" >> $GITHUB_ENV
+
+      - name: Login en GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Construir y publicar imagen
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:${{ github.sha }}
+
+  deploy:
+    needs: docker-publish
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Nombre de imagen en minúsculas
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${IMAGE_NAME}" >> $GITHUB_ENV
+
+      - name: Preparar SSH
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+        run: |
+          if [ -z "$SSH_HOST" ]; then echo "Falta el secreto SSH_HOST"; exit 1; fi
+          if [ -z "$SSH_KEY" ]; then echo "Falta el secreto SSH_KEY"; exit 1; fi
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/key.pem
+          chmod 600 ~/.ssh/key.pem
+          echo "Probando conexión al manager..."
+          ssh -i ~/.ssh/key.pem -o StrictHostKeyChecking=no -o ConnectTimeout=15 ubuntu@"$SSH_HOST" "echo conexion ok"
+
+      - name: Verificar secreto de la cola
+        env:
+          SQS_QUEUE_URL: ${{ secrets.SQS_QUEUE_URL }}
+        run: |
+          echo "Largo de SQS_QUEUE_URL: ${#SQS_QUEUE_URL}"
+          if [ -z "$SQS_QUEUE_URL" ]; then echo "Falta el secreto SQS_QUEUE_URL"; exit 1; fi
+
+      - name: Copiar compose al manager
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+        run: scp -i ~/.ssh/key.pem -o StrictHostKeyChecking=no docker-compose.yml ubuntu@"$SSH_HOST":~/docker-compose.yml
+
+      - name: Desplegar stack en Swarm
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SQS_QUEUE_URL: ${{ secrets.SQS_QUEUE_URL }}
+        run: |
+          ssh -i ~/.ssh/key.pem -o StrictHostKeyChecking=no ubuntu@"$SSH_HOST" \
+            "export DOCKER_IMAGE=${IMAGE}:${GITHUB_SHA} SQS_QUEUE_URL='${SQS_QUEUE_URL}' && \
+             docker stack deploy -c docker-compose.yml --with-registry-auth recetaya && \
+             docker stack services recetaya"

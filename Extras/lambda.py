@@ -3,7 +3,7 @@ import os
 import urllib.request
 import urllib.error
 
-API_URL = os.environ["http://54.145.199.51:8080"]
+API_URL = os.environ["API_URL"]
 
 
 def lambda_handler(event, context):
